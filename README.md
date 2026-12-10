@@ -24,18 +24,17 @@ Not affiliated with Hypixel, Skyblocker or SkyHanni. The mod only reads chat, th
 4. In **Clients**, press **+ Add client**. Pick the server and click a rate from the list under the Type box.
 5. Carry. Runs are counted when they finish, trades add runs at your rate, and the HUD shows who is left.
 
-## What is detected
+## What it helps with
 
-| Carry | How |
+| Carry | What the mod does for you |
 |---|---|
-| Dungeons | The result screen: floor, score and boss kill. One run counts for every client on that floor whose minimum score was reached. |
-| Slayers | The boss's death, checked against the boss and tier your client bought. The Loot Share line is used as a backup. |
-| Kuudra | `KUUDRA DOWN!` plus the tier from the sidebar (`Kuudra's Hollow (T2)`). |
-| Crimson Isle | Ashfang, Magma Boss, Bladesoul, Barbarian Duke X and Mage Outlaw kills. |
-| Payments | Trade lines. Coins you receive add runs at the client's rate. Coins you send settle refunds. |
-| Secrets | Skyblocker's "found N secrets" line, added to the clients in that run. |
+| **Dungeons** | Counts finished runs for every client on that floor. |
+| **Slayers** | Counts boss kills for the right client and tier. |
+| **Kuudra** | Counts runs for the right tier. |
+| **Crimson Isle** | Counts Ashfang, Magma Boss, Bladesoul, Barbarian Duke X and Mage Outlaw kills. |
+| **Payments** | Turns trades into ordered runs at your rates and tracks what is owed. |
 
-If you can see only some of the clients nearby, only those are counted (setting: *Count nearby clients only*).
+You can carry several clients at once, and each keeps their own counter. The mod stays quiet about anyone you are not carrying.
 
 ## Client types
 
@@ -66,7 +65,7 @@ Most of the mod is used through the screen. A few commands remain:
 | `/carry ticket closed\|open <name>` | Close or reopen a ticket |
 | `/carry rate`, `rate set <server>`, `rate import` | Open the rates screen, or import a `rates.txt` |
 
-Keys (rebindable): `]` open the screen, `Page Up` +1 run, `Page Down` -1 run, `End` next client.
+Keys (rebindable): `]` open the screen, `Page Up` +1 run, `Page Down` -1 run, `End` next client, `Home` send the active client's progress to party chat.
 
 ## Troubleshooting
 
