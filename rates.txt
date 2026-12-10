@@ -1,0 +1,18 @@
+# Carry Tracker rates (optional import file).
+# You normally do not need this file: add prices in the game with  /carry rate set <server>  (opens a guided screen:
+# pick server -> dungeon / slayer / Kuudra / Crimson -> floor + score, boss + tier, ... -> bulk size -> price).
+#
+# If you prefer a file, put it in  .minecraft/config/carrytracker/rates.txt  and run  /carry rate import
+# Format:  [server name]  then  key = price  lines.  Examples (remove the # to use them):
+#
+# [myserver]
+# F7 = 5m               dungeon floor 7, completion only
+# M5 S = 5.3m           master mode 5, S score or better
+# M5 S bulk5 = 5m       same, when the order has 5 or more runs
+# t4 = 19m              Kuudra tier 4 (Fiery)
+# t4 bulk3 = 15m        Kuudra T4, 3 or more runs
+# blaze3 = 2.3m         Blaze slayer tier 3
+# eman4 bruiser = 1.8m  Voidgloom tier 4 spawned in Bruiser Hideout (or: sepulture)
+# rev5 = 200k           Revenant tier 5
+# ashfang = 4.5m        Crimson Isle: ashfang, magma, bladesoul, duke, mage
+# miniboss = 2.5m       used for bladesoul / duke / mage when they have no price of their own

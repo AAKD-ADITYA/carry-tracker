@@ -1,0 +1,8 @@
+{
+	"key.category.carrytracker.main": "Carry Tracker",
+	"key.carrytracker.inc": "+1 carry run",
+	"key.carrytracker.dec": "-1 carry run",
+	"key.carrytracker.next": "Next client",
+	"key.carrytracker.say": "Say progress in party chat",
+	"key.carrytracker.gui": "Open settings"
+}
