@@ -281,9 +281,12 @@ public final class RateScreen extends Screen {
                 if (bx > lx + 14 + this.font.width(row[0])) g.text(this.font, row[2], bx, ry + 3, Theme.MUTED);
             }
         }
-        if (rows.size() > listRows) {
-            String c = (listScroll + 1) + "-" + Math.min(rows.size(), listScroll + listRows) + "/" + rows.size();
-            g.text(this.font, c, lx + lw - this.font.width(c), listY + listRows * 14 + 3, Theme.MUTED);
+        if (rows.size() > listRows) {   // slim scrollbar on the right edge
+            int th = listRows * 14 - 8, ty = listY + 4;
+            g.fill(lx + lw - 5, ty, lx + lw - 3, ty + th, 0xFF16384F);
+            int thumb = Math.max(6, th * listRows / rows.size());
+            int pos = ty + (th - thumb) * listScroll / Math.max(1, rows.size() - listRows);
+            g.fill(lx + lw - 6, pos, lx + lw - 2, pos + thumb, Theme.ACCENT);
         }
 
         for (Button b : skins) {

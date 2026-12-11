@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import net.minecraft.client.Minecraft;
 
-/** Watches game chat for dungeon results, trades, secrets and other run-complete lines. */
+/** Watches game chat for dungeon results, trades and other run-complete lines. */
 final class ChatDetector {
     private ChatDetector() {}
 
@@ -34,10 +34,6 @@ final class ChatDetector {
     private static final Pattern DEFEATED = Pattern.compile("^(?:\\u2620 )?Defeated (.+?) in (\\d.*)$");
     private static final Pattern EXTRA = Pattern.compile("^> EXTRA STATS <$");
     private static final long RESULT_WINDOW_MS = 30_000;
-
-    // Skyblocker prints this after a run, e.g. "[Skyblocker] PlayerName (Archer) found 0 secrets."
-    private static final Pattern SECRETS =
-            Pattern.compile("^\\[Skyblocker\\] (\\w{1,16}) \\([^)]+\\) found ([\\d,]+) secrets?");
 
     private static final class DungeonResult {
         String floor;
@@ -61,7 +57,6 @@ final class ChatDetector {
 
         if (dungeonLine(clean, now)) return;
         if (tradeLine(clean, now)) return;
-        if (secretLine(clean)) return;
         if (lootShareLine(clean, now)) return;
         if (bossLine(clean, now)) return;
 
@@ -162,23 +157,6 @@ final class ChatDetector {
         if (last != null && now - last < 10_000) return true;
         BOSS_LAST.put(key, now);
         Store.countBoss(key);   // silent when nobody is carried for it
-        return true;
-    }
-
-    // ------------------------------------------------------------------ secrets
-
-    private static boolean secretLine(String line) {
-        Matcher m = SECRETS.matcher(line);
-        if (!m.find()) return false;
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) return true;
-        if (m.group(1).equalsIgnoreCase(mc.player.getName().getString())) {
-            try {
-                Store.addSecrets(Integer.parseInt(m.group(2).replace(",", "")));
-            } catch (NumberFormatException ignored) {
-                // not a number we understand: skip it
-            }
-        }
         return true;
     }
 

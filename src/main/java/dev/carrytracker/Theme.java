@@ -97,7 +97,7 @@ final class Theme {
     /** A soft cyan wave: y = base + amp * sin(t * freq + phase), faded toward the far end. */
     private static void wave(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean fromLeft,
                              float base, float amp, float freq, float phase, int alpha) {
-        int step = 4;
+        int step = 6;
         for (int i = 0; i < w; i += step) {
             float t = i / (float) w;
             float fade = fromLeft ? 1f - t : t;
@@ -110,7 +110,8 @@ final class Theme {
 
     /** Main window: glow, border, gradient body, slowly drifting waves. */
     static void window(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-        double secs = (System.currentTimeMillis() % 20000L) / 1000.0;
+        boolean anim = Store.save.config.animations;
+        double secs = anim ? (System.currentTimeMillis() % 20000L) / 1000.0 : 0.0;
         float drift = (float) (secs * 0.55);                              // wave movement
         int pulse = 0x1A + (int) (10 * Math.sin(secs * 1.8));             // breathing glow
         rounded(g, x - 4, y - 4, w + 8, h + 8, 14, (pulse << 24) | 0x3FD0FF);
@@ -121,6 +122,7 @@ final class Theme {
         cells(g, x + r, y, x + w - r, y + h, x, y, w, h);
         cells(g, x, y + r, x + r, y + h - r, x, y, w, h);
         cells(g, x + w - r, y + r, x + w, y + h - r, x, y, w, h);
+        if (!anim) { g.fill(x + r, y + 1, x + w - r, y + 2, 0x553FD0FF); return; }   // light mode: no waves
         // bottom-left and top-right waves, kept faint so text stays readable
         int ww = w * 2 / 3, hh = h / 3;
         wave(g, x + 2, y + h - hh - 2, ww, hh, true, 0.55f, 0.20f, 5.0f, 0.4f + drift, 0x70);

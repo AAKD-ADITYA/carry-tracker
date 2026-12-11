@@ -6,4 +6,3 @@ run/
 .vscode/
 *.class
 out/
-*.args

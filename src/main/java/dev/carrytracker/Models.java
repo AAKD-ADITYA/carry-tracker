@@ -17,7 +17,6 @@ final class Models {
         String type = "";
         int total;
         int done;
-        int secrets;             // secrets found across this client's runs (needs Skyblocker's secrets line)
         boolean waiting;         // finished, but you said the ticket may still be open
         int orderBase;           // runs from earlier, closed orders; bulk counting starts after these
         String minScore = "";    // "" = completion only, else D, C, B, A, S or S+
@@ -75,6 +74,7 @@ final class Models {
         boolean announceParty = false;
         boolean autoPayments = true;
         boolean autoRemoveFinished = true;
+        boolean animations = true;    // moving waves and fades in the screens (turn off for the lightest drawing)
         boolean onlyPresent = true;   // with several matching clients, count only those you can see nearby
         boolean welcomed = false;
         String announceTemplate = "Carry {done}/{total} done for {name}";

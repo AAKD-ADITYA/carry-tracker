@@ -80,6 +80,8 @@ public final class CarryTrackerClient implements ClientModInitializer {
 
     /** Boss and sidebar readers only run while a matching client exists, and switch off if they ever throw. */
     private static long lastWatcherFailure = 0;
+    private static int openCheck = 20;
+    private static boolean slayerOpen = false;
 
     private static void watchers(Minecraft mc) {
         if (watcherFailures >= 3) {
@@ -87,7 +89,8 @@ public final class CarryTrackerClient implements ClientModInitializer {
             watcherFailures = 0; // try again a minute later
         }
         try {
-            if (Store.hasOpen("slayer")) SlayerWatch.tick(mc);
+            if (++openCheck >= 20) { openCheck = 0; slayerOpen = Store.hasOpen("slayer"); }   // once a second, not every tick
+            if (slayerOpen) SlayerWatch.tick(mc);
             if (!Store.save.clients.isEmpty()) ScoreboardReader.tick();   // cheap, once a second; keeps the Kuudra tier fresh
         } catch (RuntimeException e) {
             watcherFailures++;

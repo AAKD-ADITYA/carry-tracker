@@ -80,15 +80,28 @@ final class Store {
         }
     }
 
+    private static final java.util.concurrent.ExecutorService IO = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "carrytracker-save");
+        t.setDaemon(true);
+        return t;
+    });
+
+    /** Writes the file on a background thread so saving never makes the game stutter. */
     static void persist() {
+        final String json = GSON.toJson(save);   // snapshot on the game thread, then write elsewhere
+        dirty = false;
+        lastWrite = System.currentTimeMillis();
+        IO.execute(() -> write(json));
+    }
+
+    private static synchronized void write(String json) {
         try {
             Files.createDirectories(dir());
             Path tmp = dir().resolve("data.json.tmp");
-            Files.writeString(tmp, GSON.toJson(save));
+            Files.writeString(tmp, json);
             Files.move(tmp, dir().resolve("data.json"), StandardCopyOption.REPLACE_EXISTING);
-            dirty = false;
-            lastWrite = System.currentTimeMillis();
         } catch (IOException e) {
+            dirty = true;
             CarryTrackerClient.LOG.error("Could not save carry data", e);
         }
     }
@@ -102,10 +115,15 @@ final class Store {
 
     /** Called every tick: writes pending changes if the last write was a moment ago. */
     static void flushIfDue() {
-        if (dirty && System.currentTimeMillis() - lastWrite > 1500) persist();
+        if (dirty && System.currentTimeMillis() - lastWrite > 3000) persist();
     }
 
-    static void flushNow() { if (dirty) persist(); }
+    static void flushNow() {
+        if (!dirty) return;
+        String json = GSON.toJson(save);
+        dirty = false;
+        write(json);   // on exit: write right now, on this thread
+    }
 
     /** Which categories (dungeon, slayer, kuudra, miniboss) have a client with runs left, so unused watchers can sleep. */
     static boolean hasOpen(String... cats) {
@@ -332,11 +350,17 @@ final class Store {
     private static final List<String> KUUDRA_NAMES = List.of("basic", "hot", "burning", "fiery", "infernal");
 
     /** Kuudra tier 1-5 a type means ("t4", "fiery", "kuudra 4"), or 0 if it is not a Kuudra type. */
+    private static final java.util.regex.Pattern KUUDRA_NUM = java.util.regex.Pattern.compile("(?:\\bkuudra\\s*t?\\s*|\\bt\\s*)([1-5])\\b");
+    private static final java.util.List<java.util.regex.Pattern> KUUDRA_WORDS = new java.util.ArrayList<>();
+    static {
+        for (String n : KUUDRA_NAMES) KUUDRA_WORDS.add(java.util.regex.Pattern.compile("\\b" + n + "\\b"));
+    }
+
     static int kuudraTierOf(String type) {
         String t = type == null ? "" : type.toLowerCase(Locale.ROOT).trim();
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:\\bkuudra\\s*t?\\s*|\\bt\\s*)([1-5])\\b").matcher(t);
+        java.util.regex.Matcher m = KUUDRA_NUM.matcher(t);
         if (m.find()) return Integer.parseInt(m.group(1));
-        for (int i = 0; i < KUUDRA_NAMES.size(); i++) if (t.matches(".*\\b" + KUUDRA_NAMES.get(i) + "\\b.*")) return i + 1;
+        for (int i = 0; i < KUUDRA_WORDS.size(); i++) if (KUUDRA_WORDS.get(i).matcher(t).find()) return i + 1;
         return 0;
     }
 
@@ -403,13 +427,27 @@ final class Store {
         return hit.size();
     }
 
+    private static final java.util.Map<String, String> CAT_CACHE = new java.util.HashMap<>();
+    private static final java.util.regex.Pattern SLAYER_TYPE = java.util.regex.Pattern.compile(
+            "(rev|revenant|zombie|tara|tarantula|spider|sven|wolf|eman|enderman|voidgloom|blaze|inferno|vamp|vampire|riftstalker)\\s*-?\\d*(\\s+.*)?");
+
+    /** dungeon / miniboss / kuudra / slayer / custom. Remembered per type text, because it runs very often. */
     static String categoryOf(String type) {
+        String key = type == null ? "" : type;
+        String hit = CAT_CACHE.get(key);
+        if (hit != null) return hit;
+        String v = computeCategory(key);
+        if (CAT_CACHE.size() > 500) CAT_CACHE.clear();
+        CAT_CACHE.put(key, v);
+        return v;
+    }
+
+    private static String computeCategory(String type) {
         String t = type.toLowerCase(Locale.ROOT).trim();
         if (floorOf(type) != null) return "dungeon";
         if (bossKey(type) != null) return "miniboss";
         if (kuudraTierOf(type) > 0 || anyKuudra(type)) return "kuudra";
-        if (t.matches("(rev|revenant|zombie|tara|tarantula|spider|sven|wolf|eman|enderman|voidgloom|blaze|inferno|vamp|vampire|riftstalker)\\s*-?\\d*(\\s+.*)?"))
-            return "slayer";
+        if (SLAYER_TYPE.matcher(t).matches()) return "slayer";
         return "custom";
     }
 
@@ -461,9 +499,7 @@ final class Store {
     // ---- several clients on the same floor: one run counts for all of them, each with its own counter
     static final List<String> lastGroup = new ArrayList<>();
     static long lastGroupTime = 0;
-    static boolean lastGroupSecrets = false;
     static int lastUndoCount = 0;
-    static int sessionSecrets = 0;
 
     /** Counts one finished run on `floor` for every client with runs left whose minimum score was reached. */
     static int countDungeonRun(String floor, String grade, String source) {
@@ -479,7 +515,6 @@ final class Store {
         lastGroup.clear();
         for (Models.Client c : hit) lastGroup.add(c.id);
         lastGroupTime = System.currentTimeMillis();
-        lastGroupSecrets = false;
         for (Models.Client c : hit) runDone(c, 1, source);
         offerSwitch(hit, "dungeon", floor);
         return hit.size();
@@ -507,22 +542,6 @@ final class Store {
         String floor = floorOf(c.type);
         int n = floor == null ? 0 : countDungeonRun(floor, requiredGrade(c), "key");
         if (n == 0) runDone(c, 1, "key");
-    }
-
-    /** Secrets from Skyblocker's end-of-run line go to every client counted for that run. */
-    static void addSecrets(int n) {
-        if (lastGroup.isEmpty() || lastGroupSecrets || System.currentTimeMillis() - lastGroupTime > 120_000) return;
-        lastGroupSecrets = true;
-        sessionSecrets += n;
-        StringBuilder names = new StringBuilder();
-        for (String id : lastGroup) {
-            Models.Client c = byId(id);
-            if (c == null) continue;
-            c.secrets += n;
-            names.append(names.length() == 0 ? "" : ", ").append(c.name);
-        }
-        changed();
-        Fmt.rich(ChatFormatting.LIGHT_PURPLE, n + " secrets", ChatFormatting.GRAY, " (" + names + ")");
     }
 
     /**

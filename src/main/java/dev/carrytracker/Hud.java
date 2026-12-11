@@ -21,6 +21,7 @@ final class Hud {
     private static List<String> cLines;
     private static List<Integer> cColors;
     private static long cAt = 0;
+    private static int cW = 0;
 
     private static void build(List<String> lines, List<Integer> colors) {
         Models.Client active = Store.active();
@@ -61,10 +62,9 @@ final class Hud {
         }
 
         long[] s = Store.session();
-        if (s[0] > 0 || Store.sessionSecrets > 0) {
+        if (s[0] > 0) {
             double hours = Math.max(0.05, (System.currentTimeMillis() - Store.SESSION_START) / 3_600_000.0);
-            lines.add("Session " + s[0] + " runs  " + Fmt.coins(s[1]) + "  (" + Fmt.coins((long) (s[1] / hours)) + "/hr)"
-                    + (Store.sessionSecrets > 0 ? "  " + Store.sessionSecrets + " secrets" : ""));
+            lines.add("Session " + s[0] + " runs  " + Fmt.coins(s[1]) + "  (" + Fmt.coins((long) (s[1] / hours)) + "/hr)");
             colors.add(AQUA);
         }
 
@@ -80,13 +80,14 @@ final class Hud {
             cLines = new ArrayList<>();
             cColors = new ArrayList<>();
             build(cLines, cColors);
+            cW = 0;
+            for (String l : cLines) cW = Math.max(cW, mc.font.width(l));
             cAt = now;
         }
         List<String> lines = cLines;
         List<Integer> colors = cColors;
 
-        int w = 0;
-        for (String l : lines) w = Math.max(w, mc.font.width(l));
+        int w = cW;
         int x = cfg.hudX;
         int y = cfg.hudY;
         g.fill(x - 3, y - 3, x + w + 3, y + lines.size() * 10 + 1, 0xA00A141C);

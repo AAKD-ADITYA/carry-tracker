@@ -119,7 +119,9 @@ final class SlayerWatch {
     /** Call every client tick; scans about four times a second. */
     static void tick(Minecraft mc) {
         if (mc.level == null || mc.player == null) return;
-        if (++ticks % 5 != 0) return;
+        // idle: look once a second; once a boss is being followed: four times a second
+        if (++ticks < (TRACKS.isEmpty() ? 20 : 5)) return;
+        ticks = 0;
         long now = System.currentTimeMillis();
 
         List<Object[]> plates = new ArrayList<>();   // {family, numeral(int, 0 none), hp(double), entity}

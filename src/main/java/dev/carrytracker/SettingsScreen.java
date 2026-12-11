@@ -417,7 +417,7 @@ public final class SettingsScreen extends Screen {
         long price = Store.priceFor(c);
         say(cx, cy, fit(c.name + "  -  " + c.server + "  -  " + c.type + Store.reqLabel(c), cw), Theme.GOLD);
         say(cx, cy + 11, fit("Runs " + c.done + "/" + c.total + "   rate " + (price > 0 ? Fmt.coins(price) : "none")
-                + (c.priceOverride >= 0 ? " (custom)" : "") + "   secrets " + c.secrets, cw), Theme.CREAM);
+                + (c.priceOverride >= 0 ? " (custom)" : ""), cw), Theme.CREAM);
         say(cx, cy + 22, fit("Earned " + Fmt.coins(Store.earned(c)) + "   paid " + Fmt.coins(c.paid) + "   "
                 + Store.owedLabel(c) + (c.credit > 0 ? "   credit " + Fmt.coins(c.credit) : ""), cw),
                 Store.owed(c) < 0 ? Theme.RED : Theme.GREEN);
@@ -500,14 +500,15 @@ public final class SettingsScreen extends Screen {
     private void pending() {
         List<Models.Pending> ps = Store.save.pending;
         if (ps.isEmpty()) {
-            say(cx, cy + 6, "No unassigned payments. Coins from players who are not clients show up here.", Theme.MUTED);
+            say(cx, cy + 6, "No unassigned payments.", Theme.CREAM);
+            say(cx, cy + 20, fit("Coins from players who are not clients wait here.", cw), Theme.MUTED);
             back();
             return;
         }
         pendIdx = Math.min(pendIdx, ps.size() - 1);
         for (int i = 0; i < Math.min(3, ps.size()); i++) {
             Models.Pending p = ps.get(i);
-            say(cx, cy + i * 12 + 2, (i == pendIdx ? "> " : "  ") + p.player + " paid " + Fmt.coins(p.amount),
+            say(cx, cy + i * 12 + 2, fit((i == pendIdx ? "> " : "  ") + p.player + " paid " + Fmt.coins(p.amount), cw - 116),
                     i == pendIdx ? Theme.GOLD : Theme.CREAM);
         }
         btn(cx + cw - 110, cy, 110, "Next payment", () -> pendIdx = (pendIdx + 1) % ps.size());
@@ -625,18 +626,19 @@ public final class SettingsScreen extends Screen {
         toggle(cx, cy + 66, colW, "Ask if ticket closed", c -> c.autoRemoveFinished, (c, v) -> c.autoRemoveFinished = v);
         toggle(xr, cy + 66, colW, "Nearby clients only", c -> c.onlyPresent, (c, v) -> c.onlyPresent = v);
 
-        say(cx, cy + 94, "Party message ({name} {done} {total} {left} {type})", Theme.MUTED);
-        box(cx, cy + 105, cw, "Carry {done}/{total} done for {name}", Store.save.config.announceTemplate,
+        toggle(cx, cy + 88, colW, "Animations", c -> c.animations, (c, v) -> c.animations = v);
+        say(cx, cy + 116, "Party message ({name} {done} {total} {left} {type})", Theme.MUTED);
+        box(cx, cy + 127, cw, "Carry {done}/{total} done for {name}", Store.save.config.announceTemplate,
                 v -> { Store.save.config.announceTemplate = v; Store.changed(); });
 
         int w4 = (cw - 12) / 4;
         Models.Config cf = Store.save.config;
-        btn(cx, cy + 132, w4, "HUD left", () -> { cf.hudX = Math.max(0, cf.hudX - 10); Store.changed(); });
-        btn(cx + (w4 + 4), cy + 132, w4, "HUD right", () -> { cf.hudX += 10; Store.changed(); });
-        btn(cx + 2 * (w4 + 4), cy + 132, w4, "HUD up", () -> { cf.hudY = Math.max(0, cf.hudY - 10); Store.changed(); });
-        btn(cx + 3 * (w4 + 4), cy + 132, w4, "HUD down", () -> { cf.hudY += 10; Store.changed(); });
+        btn(cx, cy + 154, w4, "HUD left", () -> { cf.hudX = Math.max(0, cf.hudX - 10); Store.changed(); });
+        btn(cx + (w4 + 4), cy + 154, w4, "HUD right", () -> { cf.hudX += 10; Store.changed(); });
+        btn(cx + 2 * (w4 + 4), cy + 154, w4, "HUD up", () -> { cf.hudY = Math.max(0, cf.hudY - 10); Store.changed(); });
+        btn(cx + 3 * (w4 + 4), cy + 154, w4, "HUD down", () -> { cf.hudY += 10; Store.changed(); });
 
         int w3 = (cw - 8) / 3;
-        btn(cx, cy + 156, w3, "Load rates file", Commands::rateImport);
+        btn(cx, cy + 178, w3, "Load rates file", Commands::rateImport);
     }
 }
