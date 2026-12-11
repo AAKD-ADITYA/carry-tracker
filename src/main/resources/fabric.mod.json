@@ -4,8 +4,8 @@
 	"version": "${version}",
 	"name": "Carry Tracker",
 	"description": "Carry tracker for Hypixel Skyblock carriers: per-client counts, your own rates per server, automatic run and payment detection, HUD.",
-	"authors": ["Carry Tracker contributors"],
-	"license": "MIT",
+	"authors": ["HinoKokyu_"],
+	"license": "All-Rights-Reserved",
 	"environment": "client",
 	"entrypoints": {
 		"client": ["dev.carrytracker.CarryTrackerClient"]
