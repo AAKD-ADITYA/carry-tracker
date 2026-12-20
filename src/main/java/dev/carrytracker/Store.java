@@ -115,7 +115,48 @@ final class Store {
 
     /** Called every tick: writes pending changes if the last write was a moment ago. */
     static void flushIfDue() {
-        if (dirty && System.currentTimeMillis() - lastWrite > 3000) persist();
+        long now = System.currentTimeMillis();
+        if (now - lastExpire > 1000) { lastExpire = now; expirePayments(now); }
+        if (dirty && now - lastWrite > 3000) persist();
+    }
+
+    // ---------------------------------------------------------------- unanswered payments
+
+    private static final long ANSWER_MS = 90_000;   // time to answer "is this a client?" before it goes to the payment archive
+    private static long lastExpire = 0;
+
+    private static void expirePayments(long now) {
+        if (save.pending.isEmpty()) return;
+        int moved = 0;
+        String who = "";
+        for (Models.Pending p : save.pending) {
+            if (!p.old && now - p.time > ANSWER_MS) { p.old = true; moved++; who = p.player; }
+        }
+        if (moved == 0) return;
+        changed();
+        Fmt.info(moved == 1 ? "No answer: the payment from " + who + " moved to the payment archive (GUI > Payments > Old)."
+                : moved + " unanswered payments moved to the payment archive (GUI > Payments > Old).");
+    }
+
+    static int waitingPayments() {
+        int n = 0;
+        for (Models.Pending p : save.pending) if (!p.old) n++;
+        return n;
+    }
+
+    /** "No, not a client": forget the waiting payments of this player. */
+    static boolean notClient(String name) {
+        boolean any = save.pending.removeIf(p -> !p.old && p.player.equalsIgnoreCase(name));
+        if (any) changed();
+        return any;
+    }
+
+    static void clearOldPayments() {
+        if (save.pending.removeIf(p -> p.old)) changed();
+    }
+
+    static void clearArchive() {
+        if (!save.archive.isEmpty()) { save.archive.clear(); changed(); }
     }
 
     static void flushNow() {
@@ -718,8 +759,8 @@ final class Store {
         if (c == null) c = findArchived(player);
         if (c == null) {
             addPending(player, amount);
-            Fmt.prompt("Payment of " + Fmt.coins(amount) + " from " + player + ", but no client with that name. Assign it in the GUI (Payments).",
-                    "[Open GUI]", "/carry gui payments", null, null);
+            Fmt.prompt(player + " paid " + Fmt.coins(amount) + ". Is this a client payment?",
+                    "[Yes, assign]", "/carry gui payments", "[No]", "/carry notclient " + player);
             return;
         }
         if (c.remaining() <= 0 && c.total > 0) {

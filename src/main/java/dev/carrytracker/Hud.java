@@ -56,8 +56,9 @@ final class Hud {
             lines.add("Ticket closed? " + open + (openCount > 3 ? " +" + (openCount - 3) : ""));
             colors.add(GREEN);
         }
-        if (!Store.save.pending.isEmpty()) {
-            lines.add(Store.save.pending.size() + " unassigned payment(s)");
+        int waitingPay = Store.waitingPayments();
+        if (waitingPay > 0) {
+            lines.add(waitingPay + " unassigned payment(s)");
             colors.add(YELLOW);
         }
 

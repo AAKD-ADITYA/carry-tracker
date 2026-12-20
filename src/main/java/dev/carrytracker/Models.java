@@ -64,6 +64,7 @@ final class Models {
         String player = "";
         long amount;
         long time = System.currentTimeMillis();
+        boolean old = false;   // true = nobody answered in time: kept in the payment archive, not shown on the HUD
     }
 
     static final class Config {

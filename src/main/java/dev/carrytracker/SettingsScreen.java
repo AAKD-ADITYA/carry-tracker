@@ -34,6 +34,8 @@ public final class SettingsScreen extends Screen {
     private int page = 0;
     private int period = 1;     // 0 session, 1 today, 2 week, 3 all
     private int pendIdx = 0;
+    private boolean pendOld = false;   // Payments view: false = waiting for an answer, true = payment archive
+    private int confirm = 0;           // 1 = clear client archive?, 2 = clear payment archive?
 
     private String fName = "";
     private String fServer = "";
@@ -85,8 +87,11 @@ public final class SettingsScreen extends Screen {
         super(Component.literal("Carry Tracker"));
         if ("payments".equalsIgnoreCase(target) && !Store.save.pending.isEmpty()) {
             mode = Mode.PENDING;
-            Models.Client known = Store.find(Store.save.pending.get(0).player);
-            if (known == null) known = Store.findArchived(Store.save.pending.get(0).player);
+            Models.Pending first = Store.save.pending.get(0);
+            for (Models.Pending p : Store.save.pending) if (!p.old) { first = p; break; }
+            pendOld = first.old;
+            Models.Client known = Store.find(first.player);
+            if (known == null) known = Store.findArchived(first.player);
             if (known != null) pServer = known.server;
         }
     }
@@ -337,7 +342,7 @@ public final class SettingsScreen extends Screen {
     }
 
     private void back() {
-        btn(cx, bottomY, 70, "< Back", () -> { mode = Mode.LIST; page = 0; pickType = false; });
+        btn(cx, bottomY, 70, "< Back", () -> { mode = Mode.LIST; page = 0; pickType = false; confirm = 0; });
     }
 
     private void pager(int pages) {
@@ -349,7 +354,7 @@ public final class SettingsScreen extends Screen {
     private void clientList() {
         btn(cx, cy, 92, "+ Add client", () -> mode = Mode.ADD);
         btn(cx + 96, cy, 92, "Archive (" + Store.save.archive.size() + ")", () -> { mode = Mode.ARCHIVE; page = 0; });
-        btn(cx + 192, cy, 104, "Payments (" + Store.save.pending.size() + ")", () -> mode = Mode.PENDING);
+        btn(cx + 192, cy, 104, "Payments (" + Store.waitingPayments() + ")", () -> { mode = Mode.PENDING; pendOld = false; pendIdx = 0; });
 
         int rowH = 32;
         int ry = cy + 28;
@@ -475,9 +480,19 @@ public final class SettingsScreen extends Screen {
         int ry = cy;
         int per = Math.max(1, (bottomY - 10 - ry) / rowH);
         List<Models.Client> all = Store.save.archive;
+        if (confirm == 1 && all.isEmpty()) confirm = 0;
+        if (confirm == 1) {
+            say(cx, ry + 4, "Delete all " + all.size() + " archived clients?", Theme.GOLD);
+            say(cx, ry + 16, fit("Their history of runs stays. This cannot be undone.", cw), Theme.MUTED);
+            btn(cx, ry + 34, 130, "Yes, delete all", () -> { Store.clearArchive(); confirm = 0; });
+            btn(cx + 134, ry + 34, 80, "Cancel", () -> confirm = 0);
+            back();
+            return;
+        }
         int pages = Math.max(1, (all.size() + per - 1) / per);
         page = Math.min(page, pages - 1);
         pagesNow = pages;
+        if (!all.isEmpty()) btn(cx + 74, bottomY, 90, "Clear all", () -> confirm = 1);
         if (all.isEmpty()) say(cx, ry + 6, "The archive is empty. Closed tickets are kept here.", Theme.MUTED);
         for (int i = page * per; i < Math.min(all.size(), (page + 1) * per); i++) {
             Models.Client c = all.get(i);
@@ -498,17 +513,39 @@ public final class SettingsScreen extends Screen {
     }
 
     private void pending() {
-        List<Models.Pending> ps = Store.save.pending;
-        if (ps.isEmpty()) {
-            say(cx, cy + 6, "No unassigned payments.", Theme.CREAM);
-            say(cx, cy + 20, fit("Coins from players who are not clients wait here.", cw), Theme.MUTED);
-            back();
+        List<Models.Pending> ps = new ArrayList<>();
+        for (Models.Pending p : Store.save.pending) if (p.old == pendOld) ps.add(p);
+        int waitN = Store.waitingPayments();
+        int oldN = Store.save.pending.size() - waitN;
+        if (confirm == 2 && (!pendOld || ps.isEmpty())) confirm = 0;
+
+        back();
+        btn(cx + 74, bottomY, 96, pendOld ? "Waiting (" + waitN + ")" : "Old (" + oldN + ")",
+                () -> { pendOld = !pendOld; pendIdx = 0; confirm = 0; });
+
+        if (confirm == 2) {
+            say(cx, cy + 4, "Delete all " + ps.size() + " old payments?", Theme.GOLD);
+            say(cx, cy + 16, fit("They are only a note; no coins are touched. This cannot be undone.", cw), Theme.MUTED);
+            btn(cx, cy + 34, 130, "Yes, delete all", () -> { Store.clearOldPayments(); confirm = 0; });
+            btn(cx + 134, cy + 34, 80, "Cancel", () -> confirm = 0);
             return;
         }
+        if (ps.isEmpty()) {
+            say(cx, cy + 6, pendOld ? "The payment archive is empty." : "No payments waiting.", Theme.CREAM);
+            say(cx, cy + 20, fit(pendOld ? "Payments nobody answered end up here." : "Unknown players who pay you show up here.", cw), Theme.MUTED);
+            return;
+        }
+        if (pendOld) btn(cx + 174, bottomY, cw - 174, "Clear all", () -> confirm = 2);
+        else btn(cx + 174, bottomY, cw - 174, "Not a client", () -> {
+            Models.Pending p = ps.get(Math.min(pendIdx, ps.size() - 1));
+            Store.notClient(p.player);
+            pendIdx = 0;
+        });
         pendIdx = Math.min(pendIdx, ps.size() - 1);
-        for (int i = 0; i < Math.min(3, ps.size()); i++) {
+        int first = Math.max(0, Math.min(pendIdx - 1, ps.size() - 3));   // keep the selected row inside the 3 visible
+        for (int i = first; i < Math.min(first + 3, ps.size()); i++) {
             Models.Pending p = ps.get(i);
-            say(cx, cy + i * 12 + 2, fit((i == pendIdx ? "> " : "  ") + p.player + " paid " + Fmt.coins(p.amount), cw - 116),
+            say(cx, cy + (i - first) * 12 + 2, fit((i == pendIdx ? "> " : "  ") + p.player + " paid " + Fmt.coins(p.amount), cw - 116),
                     i == pendIdx ? Theme.GOLD : Theme.CREAM);
         }
         btn(cx + cw - 110, cy, 110, "Next payment", () -> pendIdx = (pendIdx + 1) % ps.size());
@@ -525,7 +562,6 @@ public final class SettingsScreen extends Screen {
             pType = "";
         });
         dropdown(cx + 70, cy + 100, cw - 70, () -> pServer, () -> pType, v -> pType = v);
-        back();
     }
 
     // ------------------------------------------------------------------ history tab

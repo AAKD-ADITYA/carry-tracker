@@ -71,6 +71,10 @@ final class Commands {
             .then(lit("help").executes(c -> help()))
             .then(lit("gui").executes(c -> { CarryTrackerClient.openSettingsNextTick(null); return 1; })
                 .then(word("where").executes(c -> { CarryTrackerClient.openSettingsNextTick(StringArgumentType.getString(c, "where")); return 1; })))
+            .then(lit("notclient").then(word("name").executes(c -> {
+                if (Store.notClient(StringArgumentType.getString(c, "name"))) Fmt.info("Ignored that payment.");
+                return 1;
+            })))
             .then(lit("again").then(word("name").executes(c -> {
                 if (!Store.again(StringArgumentType.getString(c, "name"))) Fmt.err("No waiting payment from that player.");
                 return 1;
