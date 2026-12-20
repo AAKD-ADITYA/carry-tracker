@@ -51,6 +51,7 @@ public final class CarryTrackerClient implements ClientModInitializer {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> Commands.register(dispatcher));
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "hud"), Hud::render);
         ClientTickEvents.END_CLIENT_TICK.register(CarryTrackerClient::tick);
+        UpdateCheck.start();
     }
 
     private static KeyMapping key(String id, int code, KeyMapping.Category cat) {
@@ -102,6 +103,7 @@ public final class CarryTrackerClient implements ClientModInitializer {
     private static void tick(Minecraft mc) {
         Store.flushIfDue();
         watchers(mc);
+        UpdateCheck.tell(mc);
         if (!Store.save.config.welcomed && mc.player != null) {
             Store.save.config.welcomed = true;
             Store.changed();

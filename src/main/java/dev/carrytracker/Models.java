@@ -77,6 +77,7 @@ final class Models {
         boolean autoRemoveFinished = true;
         boolean animations = true;    // moving waves and fades in the screens (turn off for the lightest drawing)
         boolean onlyPresent = true;   // with several matching clients, count only those you can see nearby
+        boolean updateCheck = true;   // once per game start, ask GitHub if a newer release exists
         boolean welcomed = false;
         String announceTemplate = "Carry {done}/{total} done for {name}";
         int hudX = 6;
